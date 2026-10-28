@@ -16,6 +16,9 @@
       };
 
       services.desktopManager.plasma6.enable = true;
+
+      # Login service - fix powerbutton off from sleep
+      services.logind.settings.Login.HandlePowerKey = "ignore";
     };
   };
 }
