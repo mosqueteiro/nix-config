@@ -19,6 +19,9 @@
 
       # Login service - fix powerbutton off from sleep
       services.logind.settings.Login.HandlePowerKey = "ignore";
+
+      # Temporary: debug logging to identify who orders poweroff on wake from sleep
+      services.logind.settings.Login.Debug = true;
     };
   };
 }
