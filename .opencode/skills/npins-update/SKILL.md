@@ -35,6 +35,8 @@ npins update <pin>        # e.g. npins update nixpkgs
 git diff npins/sources.json   # confirm only the intended pin changed
 ```
 
+**Helper pins:** some pins pull their own sub-flake inputs as top-level npins entries (e.g. `nix-amd-ai` has `nix-amd-ai-flake-parts`, `nix-amd-ai-nix-darwin`, `nix-amd-ai-nixpkgs-lib`). Refresh those in the same cycle as their parent pin — they only feed the parent's flake eval, and stale helpers can mismatch the parent's expectations. Check the pin's **Helper pins** line in `docs/UPGRADE.md` to know which entries belong together.
+
 ### Step 3 — Build to validate (agent can run this)
 
 ```bash
@@ -45,7 +47,18 @@ nixos-rebuild build --file . -A nixosConfigurations.frameworkDesktop
 
 If the build fails, roll back the pin (`git checkout HEAD~1 npins/sources.json` — or the pre-update commit) and record the failure in the investigation block.
 
-### Step 4 — Present the switch command to the user
+### Step 4 — Commit the cycle (agent runs this, before the switch)
+
+```bash
+git add npins/sources.json <files you fixed> docs/UPGRADE.md
+git commit -m "update(<pin>): <old> -> <new> ..."
+```
+
+This is the agent's job, **not** the user's reminder — the commit is the validated-but-not-yet-applied checkpoint that makes a misbehaving switch revertable with attribution. Commit *before* presenting the switch command, never after switching. Include any config fixes the update required (e.g. removed-option fixes in `modules/den.nix`) and the investigation records in `docs/UPGRADE.md`.
+
+If a build failure required config fixes (e.g. removed NixOS options in the new nixpkgs), those fixes belong in this commit too — verified against the new pin before committing.
+
+### Step 5 — Present the switch command to the user
 
 ```bash
 sudo nixos-rebuild switch --file . -A nixosConfigurations.frameworkDesktop
@@ -53,7 +66,9 @@ sudo nixos-rebuild switch --file . -A nixosConfigurations.frameworkDesktop
 
 The user runs this (agent cannot sudo). After switching, walk through the Post-Update Checklist in `docs/UPGRADE.md`.
 
-### Step 5 — Record the outcome
+If the switch hangs at `waiting for exclusive access to the Nix store...`, don't restart from scratch: see the **Store Lock Hangs** section in `docs/UPGRADE.md` (diagnosed 2026-12-10). Quick diagnosis: find the switch's pending `FLOCK WRITE` inode in `/proc/locks`, grep that inode for the `READ` holders, walk each stale daemon child up to its client (`ps -o ppid=`), and exit/kill the stale clients (`nixd-attrset-eval`, orphaned `devenv shell`). Killing daemon *children* via sudo also works; never kill the `nix-daemon` itself.
+
+### Step 6 — Record the outcome
 
 Update the pin's **Latest investigation** block in `docs/UPGRADE.md` with what actually happened (versions landed, breakage, fixes) and refresh the pin's **Updated** date.
 
@@ -69,8 +84,8 @@ npins update    # updates ALL pins at once
 
 | Action | When | Steps |
 |--------|------|-------|
-| Update nixpkgs | Weekly (tracks unstable) | Investigate → `npins update nixpkgs` → build → present switch for user |
-| Update den | Per release | Read [changelog](https://den.oeiuwq.com/releases/) first → `npins update den` → build → present switch for user |
+| Update nixpkgs | Weekly (tracks unstable) | Investigate → `npins update nixpkgs` → build → commit → present switch for user |
+| Update den | Per release | Read [changelog](https://den.oeiuwq.com/releases/) first → `npins update den` → build → commit → present switch for user |
 | Roll back a switch | Boot failure | Select previous generation from systemd-boot menu, or ask user to run `sudo nixos-rebuild switch --rollback` |
 
 ## Safety Rails
