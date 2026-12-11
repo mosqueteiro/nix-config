@@ -91,6 +91,7 @@ git diff npins/sources.json
 | `home-manager` | Weekly | Track master branch |
 | `nixos-hardware` | Per hardware update | Track master branch |
 | `nix-amd-ai` | As needed | For NPU/ROCm driver updates |
+| `allium-tools` | Per release | Release-pinned; check [releases](https://github.com/juxt/allium-tools/releases) and the wasm-bindgen-cli match note in the pin entry |
 
 ### General strategy
 
