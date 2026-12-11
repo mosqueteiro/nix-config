@@ -287,9 +287,10 @@
       # allow-unfree stays on the user: its homeManager half authorizes unfree
       # packages (discord, bitwarden-desktop) in the HM scope. Its nixos half
       # no longer reaches the host (den v0.20.0, #694) — the host includes it
-      # directly. local-pkgs dropped from here: the host includes it, and no
-      # HM content uses its overlays.
+      # directly. local-pkgs is here for its HM half: the overlay that makes
+      # pkgs.allium-tools (a user-level dev tool) available in HM.
       den.aspects.allow-unfree
+      den.aspects.local-pkgs
       den.aspects.wezterm
       den.aspects.stable-nixpkgs
     ];
@@ -305,6 +306,7 @@
           pkgs.brave
           pkgs.vim
           pkgs.stable.neovim
+          pkgs.allium-tools
           pkgs.ripgrep
           pkgs.nerd-fonts.daddy-time-mono
           pkgs.python314
