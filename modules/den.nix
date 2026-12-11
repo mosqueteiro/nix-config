@@ -37,11 +37,10 @@
           inputs.nixos-hardware.nixosModules.framework-desktop-amd-ai-max-300-series
         ];
 
-        # Bootloader.
+        # Bootloader. systemd initrd is now unconditional (scripted initrd removed in nixpkgs 27.05pre)
         boot.loader.systemd-boot.enable = true;
         boot.loader.efi.canTouchEfiVariables = true;
         boot.initrd.systemd = {
-          enable = true;
           tpm2.enable = true;
           fido2.enable = true;
         };

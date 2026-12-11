@@ -61,9 +61,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "5b82496a0e361881a5c3a5b24aac1bbae134e3ea",
-      "url": "https://github.com/noamsto/nix-amd-ai/archive/5b82496a0e361881a5c3a5b24aac1bbae134e3ea.tar.gz",
-      "hash": "sha256-thwfpTMkao7SK4r/A0L3i4Ao4HF9HH2kiL5AeOXo4Z4="
+      "revision": "a061e0f30c1f8dee979245921c63e5b796427df1",
+      "url": "https://github.com/noamsto/nix-amd-ai/archive/a061e0f30c1f8dee979245921c63e5b796427df1.tar.gz",
+      "hash": "sha256-1XcoA6amQ+YP1eTZm2CzdAPsORY/rgRA/sWRNCzKY6E="
     },
     "nix-amd-ai-flake-parts": {
       "type": "Git",
@@ -121,8 +121,8 @@
       "type": "Channel",
       "name": "nixpkgs-unstable",
       "artifact": "nixexprs.tar.xz",
-      "url": "https://releases.nixos.org/nixpkgs/nixpkgs-26.11pre1097770.5adc50831c25/nixexprs.tar.xz",
-      "hash": "sha256-hVMDyAXU0kxRuG3GygbZkzf5x+aBNEC0NYEJ6KwHtD4="
+      "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1133810.478c8314389e/nixexprs.tar.xz",
+      "hash": "sha256-Nk+eBvdls+yiU9jMbA5oNgWcqnMhd3heBx+e1hha4UI="
     },
     "nixpkgs-stable": {
       "type": "Channel",

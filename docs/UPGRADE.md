@@ -120,33 +120,33 @@ Per-pin dates:
 
 ### nixpkgs (nixpkgs-unstable)
 
-- **Created:** 2026-03-29 · **Updated:** 2026-10-23
-- **Current pin:** `nixpkgs-26.11pre1092129.319e4cebef10`
+- **Created:** 2026-03-29 · **Updated:** 2026-12-10
+- **Current pin:** `nixpkgs-27.05pre1133810.478c8314389e`
 - **Tracked packages:** opencode, ollama-rocm, brave, signal-desktop, discord, bitwarden-desktop, python314, nodejs_24, go, devenv, pixi, plasma6, wezterm, steam
 
 #### Latest investigation
 
-- **Created:** 2026-10-23 · **Updated:** 2026-10-23
-- Current pin `319e4cebef10` (2026-10-14) vs unstable HEAD `5adc508` (2026-10-20). Package versions verified by evaluating both revisions (`nix eval` on the pinned source and on the HEAD tarball), not via Repology snapshots:
+- **Created:** 2026-10-23 · **Updated:** 2026-12-03
+- Current pin `5adc50831c25` (2026-10-23) vs unstable HEAD `478c8314389e` (snapshot `nixpkgs-27.05pre1133810`). **Unstable has rolled into the new 27.05 pre-release cycle** (channel name changed `26.11pre` → `27.05pre` — normal for unstable tracking). Versions verified by fetching the HEAD package files from GitHub at `478c8314389e` (per-package `package.nix` / sources files), not via Repology snapshots:
 
 | Package (used in config) | Current pin | Unstable HEAD | Notes |
 |---|---|---|---|
-| opencode | 1.19.0 | 2.0.32 | Major v2 line; packaged from Bun binaries (`binaryNativeCode`); upstream is already at 2.1.x — unstable lags. Smoke-test the TUI post-switch ([anomalyco/opencode#37646](https://github.com/anomalyco/opencode/issues/37646)) |
-| plasma6 (`kdePackages.kwin`) | 6.7.5 | 6.8.0 | New Plasma minor release; biggest system-level change in this update |
-| python314 | 3.14.7 | 3.14.8 | Patch bump |
-| ollama-rocm | 0.40.3 | 0.40.4 | Patch bump; ROCm build may trigger rebuild |
-| brave | 1.97.56 | 1.97.59 | Patch bump |
-| signal-desktop | 8.29.0 | 8.31.0 | Upstream is at 8.32.0; unstable slightly behind |
-| pixi | 0.81.0 | 0.82.0 | Minor bump |
-| go | 1.26.8 | 1.26.9 | Patch bump |
-| wezterm | 0-unstable-2026-09-29 | 0-unstable-2026-10-10 | Git snapshot bump |
-| discord | 1.0.161 | 1.0.161 | Unchanged |
-| bitwarden-desktop | 2026.9.1 | 2026.9.1 | Unchanged |
-| nodejs_24 | 24.21.0 | 24.21.0 | Unchanged |
+| opencode | 2.0.32 | 2.4.1 | v2 line; three minor releases — no config-shape changes expected, smoke-test TUI anyway |
+| plasma6 (`kdePackages.kwin`) | 6.8.0 | 6.8.3 | Patch bump within 6.8 (the 6.7→6.8 jump landed in the previous update) |
+| python314 | 3.14.8 | 3.14.10 | Patch bump |
+| ollama-rocm | 0.40.4 | 0.40.18 | Rapid 0.40.x progression; ROCm build may trigger long rebuild |
+| brave | 1.97.59 | 1.100.59 | Three minor releases (1.98–1.100) |
+| signal-desktop | 8.31.0 | 8.36.0 | Five minor releases |
+| pixi | 0.82.0 | 0.84.2 | Minor bump |
+| go | 1.26.9 | 1.26.11 | Patch bump |
+| wezterm | 0-unstable-2026-10-10 | 0-unstable-2026-11-20 | Git snapshot bump |
+| discord | 1.0.161 | 1.0.171 | Minor bump |
+| bitwarden-desktop | 2026.9.1 | 2026.11.0 | Two minor releases |
+| nodejs_24 | 24.21.0 | 24.22.3 | Patch bump |
 | steam | 1.0.0.87 | 1.0.0.87 | Unchanged |
 | devenv | 2.4.0 | 2.4.0 | Unchanged |
 
-- **Conclusion:** low-risk update — mostly patch bumps; the two things worth attention are Plasma 6.7.5 → 6.8.0 (desktop session behavior) and opencode 1.19 → 2.0 (major version, smoke-test TUI). No other tracked package changes major version.
+- **Conclusion (2026-12-03):** low-risk update — no major-version jumps; the largest single package deltas are ollama-rocm (0.40.4 → 0.40.18) and brave (1.97 → 1.100). Nothing requires config migration. The channel moving to `27.05pre` is expected unstable churn. If `ollama-rocm` triggers a source rebuild, the build may again be long (~20 min, llama.cpp/ROCm dominated).
 - **opencode v2 migration specifics (checked against local config 2026-10-23):**
   - V1 `opencode.jsonc` keeps working — V2 normalizes V1 fields in memory (no rewrite). The `~/.config/opencode/opencode.jsonc` `permission`/`provider`/`plugin`/`variants` shapes are all still read.
   - No `tui.json` locally, so the `cli.json` client-config migration is a no-op.
@@ -154,7 +154,11 @@ Per-pin dates:
   - `lsp` is accepted but **not run** in V2 — ours is `{}`, harmless.
   - Gemini auth plugin: `opencode-gemini-auth` **has a V2 entrypoint** (v2.0.1, targets OpenCode 2.0.14) but requires re-caching: `rm -rf ~/.cache/opencode/node_modules/opencode-gemini-auth` then run `opencode`. Note `/gquota` command and quota tool are V1-only.
   - Todos are off by default in V2 (`experimental.todo: true` to restore).
-- **Update outcome (2026-10-23):** pin moved to `nixpkgs-26.11pre1097770.5adc50831c25` (the same HEAD investigated above). Build passed (~20 min, ollama-rocm/llama.cpp dominated the rebuild). Switch applied successfully; user reports two benign `evaluation warning: stdenv.isLinux/isDarwin is deprecated` lines — traced to the home-manager pin (`bf9ce9fe`, still uses the deprecated accessors), not to this repo; will vanish on the next home-manager update. opencode plugin `opencode-gemini-auth` was removed from the user's config before switching.
+- **Update outcome (2026-12-10):** pin moved `5adc50831c25` → `nixpkgs-27.05pre1133810.478c8314389e`. Two breaking changes surfaced during validation, both fixed in the same cycle:
+  1. **Scripted initrd removed** — `boot.initrd.systemd.enable` is now a removed option (assertion). Fixed in `modules/den.nix` by dropping the `enable` attribute; `boot.initrd.systemd.tpm2.enable`/`fido2.enable` remain valid (systemd initrd is unconditional now). TPM/FIDO2 LUKS unlock path unaffected.
+  2. **cargo-setup-hook "Force system libs"** — broke nix-amd-ai's FastFlowLM; fixed by the nix-amd-ai pin update (see its investigation).
+  Build passed after both fixes. Lemonade 2026.50.2, FastFlowLM 1.0.14 source-built. **Evaluation warning:** `Home Manager version 26.11 and Nixpkgs version 27.05` — pin skew, benign; clear it by updating the home-manager pin (do that next).
+- **Post-switch (2026-12-10):** switch applied successfully after clearing stale store-lock holders (a Dec-1 `nixd` eval session and long-lived `devenv shell` daemon connections held the store's shared lock for days — see troubleshooting note below). System on `27.05` (Axolotl); `lemond.service` active serving **Lemonade 2026.50.7** on `localhost:13305`; no failed units. Verified: opencode 2.4.1, kwin 6.8.3, python 3.14.10, node 24.22.3, go 1.27.4, brave 1.100.59. Note: `den.aspects.ollama` is **not included** by the host — the aspect definition in `modules/den.nix` is dead code; `ollama-rocm` is no longer in the system closure (removal is pure cleanup, candidates for a future tidying commit).
 
 ### nixpkgs-stable (nixos-25.11)
 
@@ -238,19 +242,22 @@ Per-pin dates:
 
 ### nix-amd-ai
 
-- **Created:** 2026-06-20 · **Updated:** 2026-10-23
-- **Current pin:** `noamsto/nix-amd-ai` @ `5b82496` (main, 2026-10-23)
-- **Upstream:** HEAD `5b82496` (2026-10-23), **4 commits ahead** of our pin.
+- **Created:** 2026-06-20 · **Updated:** 2026-12-10
+- **Current pin:** `noamsto/nix-amd-ai` @ `a061e0f3` (main, 2026-12-08)
+- **Upstream:** HEAD `a061e0f3` (2026-12-08), in sync with our pin.
 - **Helper pins** (locked by the same flake, created 2026-06-20): `flake-parts` @ `024633c` (updated 2026-10-01, 22 behind at investigation), `nix-darwin` @ `bb0b90d` (updated 2026-10-23), `nixpkgs.lib` @ `d0f5962` (updated 2026-10-18)
 - **Tracked:** NPU/ROCm driver stack for the Framework's AMD AI accelerator.
 
 #### Latest investigation
 
-- **Created:** 2026-10-23 · **Updated:** 2026-10-23
-- Version bumps in the 4 new commits: **Lemonade 2026.41.1 → 2026.43.3** (we enable Lemonade — this is the substantive change; the Lemonade C++/web/Tauri build will be rebuilt, adding build time), **FastFlowLM 1.0.9** (we run with FastFlowLM disabled), **gaia 0.25.0** (not used by us).
-- Checked the `modules/amd-npu.nix` option surface at pin vs HEAD: **no options added or removed** — our `hardware.amd-npu` settings (enable/enableNPU/enableVulkan/enableROCm/gpuMemory/enableLemonade/lemonade.*) remain valid.
-- The cachix binary cache (`nix-amd-ai.cachix.org`, already configured) may serve the new Lemonade build.
-- **Conclusion:** low-risk update; only visible effect is a Lemonade upgrade (plus possible rebuild time if not cache-hit). Helper pins are internal to its flake eval and safe to refresh alongside.
+- **Created:** 2026-10-23 · **Updated:** 2026-12-10
+- Update spans `5b82496` (2026-10-23) → `a061e0f3` (2026-12-08), ~35 commits. Two forced updates this cycle, both caused by nixpkgs `27.05pre`:
+  - **cargo-setup-hook "Force system libs"** (new in 27.05pre): exports `RUSTONIG_SYSTEM_LIBONIG=1` (plus `OPENSSL_NO_VENDOR`, `LIBGIT2_NO_VENDOR`, `ZSTD_SYS_USE_PKG_CONFIG`, etc.). Broke FastFlowLM's tokenizers-cpp build (`onig_sys` hard-fails on missing system oniguruma). Upstream fixed it by keeping the bundled copy (`preBuild` export of `RUSTONIG_SYSTEM_LIBONIG=0`).
+  - **llama.cpp pin assert**: the flake pins llama.cpp (`b12653` for Inkling-2-Mini, issue #377) and asserts eval when nixpkgs' own build is newer. Our 27.05pre snapshot has llama-cpp build `12774` > `12653`. Upstream resolved it by moving the pin to **`b12927`** (Dec 5) — above nixpkgs' 12774, below tip's 12977. Note: **nixpkgs tip (2026-12-10) has llama-cpp build `12977` > `12927`** — a future nixpkgs-to-tip update will re-trigger the assert unless nix-amd-ai bumps the pin again first. Check before the next nixpkgs update.
+- Versions: **FastFlowLM 1.0.10 → 1.0.14** (1.0.14 rebases the patch series; new NPU kernel sets), **Lemonade 2026.43.3 → 2026.50.2** (we enable Lemonade — C++/web/Tauri rebuild; cachix `nix-amd-ai.cachix.org` may serve it), llama.cpp backend pin `b12653` → `b12927`, gaia/strata/openflowlm bumps we don't consume directly.
+- `hardware.amd-npu` option surface diffed pin vs HEAD (2026-12-03): **identical** — our settings remain valid.
+- **Conclusion:** forced but low-risk; the only config-visible effect is the Lemonade upgrade. Update in the same cycle as the nixpkgs update (it is the nixpkgs-compat fix).
+- **Update outcome (2026-12-10):** pin moved `5b82496` → `a061e0f3` (the investigated Dec-8 HEAD). Intermediate eval `863b4883` failed on the llama.cpp assert (its pin was still `b12653` vs nixpkgs build `12774`); upstream's Dec-5 `b12927` bump resolved it. Build passed: FastFlowLM 1.0.14 and Lemonade 2026.50.2 source-built.
 - **Update outcome (2026-10-23):** pin moved `2b53592` → `5b82496` (the investigated HEAD). Note: the final commit (#317) bumped FastFlowLM further, to **1.0.10** (beyond the 1.0.9 in the earlier bump commit). Build passed: FastFlowLM 1.0.10 and Lemonade **2026.43.3** source-built locally (only lemonade's npm-deps prefetch was cache-hit on cachix); `lemond.service` unit regenerated. New FastFlowLM ships a much larger NPU2 xclbin set (Qwen3.5/3.6/3.8 families).
 - **Helper-pin outcome (2026-10-23):** `flake-parts` `f7c1a2d`→`024633c`, `nix-darwin` `a1fa429`→`bb0b90d`, `nixpkgs.lib` `de42d44`→`d0f5962` (all the investigated HEADs). Build passed with a **byte-identical toplevel** — no closure change, as these only feed the flake eval.
 - **Post-switch (2026-10-23):** `lemond.service` active and serving on `localhost:13305` with Lemonade 2026.43.3. The `lws_socket_bind: setsockopt bind to device 127.0.0.1 error (19)` log line is benign libwebsockets noise (host misparsed as a bind-device name); both IPv4/IPv6 HTTP listeners bind right after.
@@ -333,13 +340,35 @@ After any significant update:
 - [ ] Build succeeds: `nixos-rebuild build --file . -A nixosConfigurations.frameworkDesktop`
 - [ ] System boots and reaches SDDM/Plasma
 - [ ] GPU accel works: `rocm-smi` or `rocminfo`
-- [ ] Ollama works: `ollama list`
+- [ ] Lemonade serves: `systemctl is-active lemond.service` + `curl -s localhost:13305/api/lemonade/version`
 - [ ] Bluetooth connects
 - [ ] Sound works (PipeWire)
 - [ ] Steam launches
 - [ ] TPM unlock works (no passphrase prompt at boot)
 - [ ] Browser (Brave) launches
 - [ ] Wezterm launches
+
+---
+
+## Store Lock Hangs ("waiting for exclusive access to the Nix store")
+
+`sudo nixos-rebuild switch` can hang at `waiting for exclusive access to the Nix store...` when a
+long-lived client holds the store's shared lock indefinitely. Seen 2026-12-10: a hung `nixd`
+(language server) evaluation session from Dec 1 and orphaned `devenv shell` sessions held the lock
+for days, queueing the switch behind them.
+
+To diagnose:
+
+```bash
+# the waiting WRITE flock names the lock inode (00:21:282 below); find who holds READ on it
+grep -A2 "1742823" /proc/locks 2>/dev/null   # use the switch's nix-instantiate PID
+grep "00:21:282" /proc/locks                 # holders = stale daemon children
+ps -p <holder-pid> -o ppid=                  # walk up: daemon child -> client (nixd/devenv)
+```
+
+Fix: exit/kill the stale clients (`nixd-attrset-eval`, idle `devenv shell`). Killing the daemon
+*children* (via sudo) also works and only tears down the connection. Never kill the `nix-daemon`
+itself. `devenv` and `nixd` respawn on demand.
 
 ---
 
