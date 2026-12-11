@@ -285,6 +285,7 @@ Per-pin dates:
 - **Hardware/system support:** flake targets x86_64-linux, aarch64-linux, and both darwins — no gap for the Framework Desktop (x86_64).
 - **nixpkgs compatibility:** the flake declares `nixpkgs = nixos-26.05`, but with-inputs auto-follows the sub-input to our top-level pin (nixpkgs-unstable 27.05pre). Verified the required `wasm-bindgen-cli_0_2_114` exists in that channel (pkgs/by-name/wa). If a future allium-tools update bumps wasm-bindgen, re-check the matching `wasm-bindgen-cli_<ver>` before updating (the flake throws a clear eval error if absent).
 - Note: the previous local build only ever shipped the CLI; the LSP is new in the toolset. Version is unchanged (v3.10.0) — this cycle adds the LSP, not a version bump.
+- **Cutover outcome (2026-12-11):** pin added, local `pkgs/allium-tools` deleted, overlays consume the flake's `packages.<system>.default` (extracted into a shared `localOverlay` binding after review — the nixos/HM halves were duplicated verbatim). Build passed: `allium-lsp-3.10.0` built via wasm-bindgen, `allium-tools-3.10.0` symlinkJoin. Post-switch: `allium` and `allium-lsp` on the user PATH, `allium --version` = `3.10.0 (language versions: 1, 2, 3)`; `allium-lsp` bare-launch "Connection input stream is not set" is the expected vscode-languageserver error without a client.
 
 ---
 
