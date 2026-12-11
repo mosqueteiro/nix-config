@@ -162,9 +162,9 @@ Per-pin dates:
 
 ### nixpkgs-stable (nixos-25.11)
 
-- **Created:** 2026-04-12 · **Updated:** 2026-10-23
+- **Created:** 2026-04-12 · **Updated:** 2026-12-10
 - **Current pin:** `nixos-25.11.12484.b6018f87da91`
-- **Latest channel snapshot:** `nixos-25.11.12484.b6018f87da91` (branch HEAD `b6018f87`, snapshot 12484)
+- **Latest channel snapshot:** `nixos-25.11.12484.b6018f87da91` (identical to our pin — branch has had **zero commits since 2026-06-30**)
 - **Tracked packages:** neovim (via `pkgs.stable.neovim` in `modules/den.nix`)
 
 #### Latest investigation
@@ -175,6 +175,7 @@ Per-pin dates:
 - Incidental: the `nixos-25.11` branch shows no commits since 2026-06-30 — quiet/winding down.
 - **Conclusion:** a stable-pin refresh buys us nothing right now — security-fix-only and in packages/modules we don't use. Deprioritize until 25.11 gets a neovim bump (or a fix inside neovim's closure).
 - **Update outcome (2026-10-23):** pin moved `11422.25f538306313` → `12484.b6018f87da91` (the exact snapshot investigated). Build passed; as expected neovim derivations were identical (`0.11.7`) so everything came from the binary cache — no rebuilds, only a few closure paths fetched.
+- **Re-check (2026-12-10):** channel unchanged — the `nixos-25.11` branch has had no commits since 2026-06-30 and the latest snapshot is still our pin. Neovim remains `0.11.7`. Nothing to do; the pin is already at channel tip. Deprioritized until the 25.11 branch sees a neovim-relevant change (or a 26.05 stable migration is planned).
 
 ### den
 
@@ -230,14 +231,14 @@ Per-pin dates:
 
 - **Created:** 2026-03-30 · **Updated:** 2026-10-22
 - **Current pin:** `NixOS/nixos-hardware` @ `1b418b8` (master, 2026-10-22)
-- **Upstream:** HEAD `1b418b8` (2026-10-22), **131 commits ahead** of our pin.
+- **Upstream:** HEAD `0837393` (2026-12-10), **73 commits ahead** of our pin.
 
 #### Latest investigation
 
-- **Created:** 2026-10-23 · **Updated:** 2026-10-23
-- Our module (`framework/desktop/amd-ai-max-300-series`) is **byte-identical** between pin and HEAD (verified by diffing the raw file).
-- Framework-related changes upstream since the pin touch only the 13"/16" laptops (audio device priority fix, 16" libinput quirk removal) — not the Desktop. New additive option family `hardware.amdgpu.dcDebugMask` in `common/gpu/amd` is available if we ever need GPU debug masks.
-- **Conclusion:** zero-risk update (our module unchanged). Can be updated anytime.
+- **Created:** 2026-10-23 · **Updated:** 2026-12-10
+- Pin `1b418b8` (2026-10-22) is **73 commits behind** upstream master (`0837393`, 2026-12-10). Span checked 2026-12-10: all changes are other devices — Raspberry Pi (kernel 6.18.6x bumps, PWM0/audio firmware-overlay migrations), Acer Predator/Nitro profiles, Apple T2 kernel updates, Dell Latitude 3530, ASUS/Surface kernel 7.x compat, kobol/helios4, spacemit, CI dependency bumps.
+- Our module (`framework/desktop/amd-ai-max-300-series`) is **byte-identical** between pin and master (sha256 verified) — zero effect on the system closure expected, as in the October cycle.
+- **Conclusion:** zero-risk refresh; can be bundled with any cycle. Expected byte-identical toplevel (unchanged module → nothing rebuilds).
 - **Update outcome (2026-10-23):** pin moved `ef4efb8` → `1b418b8` (the investigated HEAD). Build passed with a **byte-identical toplevel** — same store path as the previous build, i.e. no change to the system closure, as predicted.
 
 ### nix-amd-ai
