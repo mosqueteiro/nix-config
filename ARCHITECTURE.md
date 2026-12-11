@@ -42,8 +42,6 @@ This document describes the structure and design of this NixOS/home-manager conf
 |   |-- default.nix                     # Fetcher library (auto-generated)
 |   |-- sources.json                    # Pinned dependency manifest
 |-- pkgs/
-|   |-- allium-tools/
-|       |-- default.nix                 # Custom package: allium CLI
 |   |-- mojo/
 |       |-- default.nix                 # Source-built Mojo compiler and tools
 |       |-- nix-build.patch             # WebAssembly changes to Modular sources
@@ -212,7 +210,7 @@ Defined in `modules/desktop/desktop.nix`:
 
 - Includes `common-cli` and `local-pkgs`
 - Installs Neovim, Git, GCC, GNU Make, Ghostscript, Tectonic, ImageMagick, Mermaid CLI, SQLite, and Mojo
-- Installs the local `allium-tools` package
+- Installs `allium-tools` (from the upstream flake)
 
 ### `den.aspects.common-cli` (NixOS)
 
@@ -291,7 +289,8 @@ Provides `pkgs.stable` overlay using the pinned `nixpkgs-stable` (nixos-25.11) c
 
 ### `den.aspects.local-pkgs` (NixOS + homeManager)
 
-Overlay providing `pkgs.allium-tools` (allium CLI from `juxt/allium-tools` v3.2.3),
+Overlay providing `pkgs.allium-tools` (allium CLI + allium-lsp from the
+`juxt/allium-tools` v3.10.0 flake pin),
 `pkgs.mojo` (the official stable GPU/MAX SDK), and `pkgs.mojo-source` (the
 source-built Mojo compiler based on overby-me's recipe).
 
@@ -390,7 +389,6 @@ To update these pins, see [`docs/UPGRADE.md`](docs/UPGRADE.md) — including **P
 | `modules/hosts/framework-desktop/README.md` | Framework Desktop hardware and unlock documentation |
 | `npins/sources.json` | Pinned dependency manifest (do not edit manually) |
 | `nix-system.allium` | Allium specification — domain-level architectural description |
-| `pkgs/allium-tools/default.nix` | Custom package definition |
 | `pkgs/mojo/default.nix` | Source-built Mojo package definition |
 | `pkgs/mojo-max/default.nix` | Official stable GPU/MAX SDK package definition |
 | `modules/starship.toml` | Starship prompt theme configuration |

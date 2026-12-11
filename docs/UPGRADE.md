@@ -271,6 +271,23 @@ Per-pin dates:
 
 ---
 
+### allium-tools
+
+- **Created:** 2026-12-11 · **Updated:** 2026-12-11
+- **Current pin:** `juxt/allium-tools` @ `da3cc9dc` (release `v3.10.0`)
+- **Upstream:** v3.10.0 is the latest release (2026-12-07); the flake.nix shipped in it (last commit `363731b8`, 2026-12-07 16:48) predates the release tag by hours — flake and tag are effectively identical.
+- **Tracked:** Allium CLI (`allium`) + LSP server (`allium-lsp`), consumed as `pkgs.allium-tools` = the flake's `packages.<system>.default` (symlinkJoin of both) via the `local-pkgs` overlay in `modules/den.nix`.
+
+#### Latest investigation
+
+- **Created:** 2026-12-11 · **Updated:** 2026-12-11
+- Cutover from the local `pkgs/allium-tools` derivation to upstream's own `flake.nix`. Replaces a `fetchFromGitHub` + `buildRustPackage` (`-p allium-cli` only) with the upstream packages, which also include **`allium-lsp`** (Node/esbuild bundle backed by the Rust parser compiled to WASM via wasm-bindgen).
+- **Hardware/system support:** flake targets x86_64-linux, aarch64-linux, and both darwins — no gap for the Framework Desktop (x86_64).
+- **nixpkgs compatibility:** the flake declares `nixpkgs = nixos-26.05`, but with-inputs auto-follows the sub-input to our top-level pin (nixpkgs-unstable 27.05pre). Verified the required `wasm-bindgen-cli_0_2_114` exists in that channel (pkgs/by-name/wa). If a future allium-tools update bumps wasm-bindgen, re-check the matching `wasm-bindgen-cli_<ver>` before updating (the flake throws a clear eval error if absent).
+- Note: the previous local build only ever shipped the CLI; the LSP is new in the toolset. Version is unchanged (v3.10.0) — this cycle adds the LSP, not a version bump.
+
+---
+
 ## Upgrading den
 
 den is a pinned dependency in `npins/sources.json`. Before updating:

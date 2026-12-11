@@ -252,32 +252,27 @@
       };
   };
 
-  den.aspects.local-pkgs = {
-    nixos =
-      { ... }:
-      {
-        nixpkgs.overlays = [
-          (final: prev: {
-            allium-tools = final.callPackage ../pkgs/allium-tools { };
-            # Official stable SDK with MAX/GPU support; see mojo-source below.
-            mojo = final.callPackage ../pkgs/mojo-max { };
-            mojo-source = final.callPackage ../pkgs/mojo { };
-          })
-        ];
+  den.aspects.local-pkgs =
+    let
+      localOverlay = final: prev: {
+        allium-tools = inputs.allium-tools.packages.${final.system}.default;
+        # Official stable SDK with MAX/GPU support; see mojo-source below.
+        mojo = final.callPackage ../pkgs/mojo-max { };
+        mojo-source = final.callPackage ../pkgs/mojo { };
       };
-    homeManager =
-      { ... }:
-      {
-        nixpkgs.overlays = [
-          (final: prev: {
-            allium-tools = final.callPackage ../pkgs/allium-tools { };
-            # Official stable SDK with MAX/GPU support; see mojo-source below.
-            mojo = final.callPackage ../pkgs/mojo-max { };
-            mojo-source = final.callPackage ../pkgs/mojo { };
-          })
-        ];
-      };
-  };
+    in
+    {
+      nixos =
+        { ... }:
+        {
+          nixpkgs.overlays = [ localOverlay ];
+        };
+      homeManager =
+        { ... }:
+        {
+          nixpkgs.overlays = [ localOverlay ];
+        };
+    };
 
   den.aspects.mosqueteiro = {
     includes = [
@@ -288,7 +283,7 @@
       # packages (discord, bitwarden-desktop) in the HM scope. Its nixos half
       # no longer reaches the host (den v0.20.0, #694) — the host includes it
       # directly. local-pkgs is here for its HM half: the overlay that makes
-      # pkgs.allium-tools (a user-level dev tool) available in HM.
+      # pkgs.allium-tools (upstream flake packages) available in HM.
       den.aspects.allow-unfree
       den.aspects.local-pkgs
       den.aspects.wezterm

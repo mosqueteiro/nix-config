@@ -1,5 +1,21 @@
 {
   "pins": {
+    "allium-tools": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "juxt",
+        "repo": "allium-tools"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v3.10.0",
+      "revision": "da3cc9dcb6ea1e935b0404ff76306bdebab174c3",
+      "url": "https://api.github.com/repos/juxt/allium-tools/tarball/refs/tags/v3.10.0",
+      "hash": "sha256-yMtRauSKAL+/RUdjzHc8BDr6ESWmZ6/H1qB9qka3pA0="
+    },
     "den": {
       "type": "Git",
       "repository": {
