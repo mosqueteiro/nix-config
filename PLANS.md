@@ -35,6 +35,16 @@
 - [x] [Migrate remaining configuration.nix into den.nix aspects](#config-migration-and-module-evaluation)
 - [ ] [Evaluate den modules structure and when to break things up](#config-migration-and-module-evaluation)
 
+### NixOS Updates & Maintenance
+
+Tracked as part of the update workflow (`docs/UPGRADE.md`, npins-update skill). Synced at the end of each update cycle.
+
+- [ ] [nixos-hardware refresh](#nixos-updates--maintenance) — 73 commits behind (2026-12-10); our module byte-identical upstream; zero-risk
+- [ ] [developer-tools / common-cli reshuffle](#nixos-updates--maintenance) — move portable dev kit (neovim, git, fd, jq, allium-tools, tlrc…) from `environment.systemPackages` to the user's HM; fix `common-cli`'s system-wide `EDITOR = "vim"` drift (HM sets `nvim`)
+- [ ] [Dead-code pass](#nixos-updates--maintenance) — remove unused `den.aspects.ollama` (not included by any host); `mojo-source` has zero consumers (confirmed by overlay-usage 2026-12-10) — confirm before removing
+- [ ] [nixpkgs to tip](#nixos-updates--maintenance) — **blocked**: tip's llama.cpp build `12977` > nix-amd-ai's pin `b12927`; wait for nix-amd-ai to bump their pin, then update (llama.cpp at pin-check time: 12774)
+- [ ] [den helper pins refresh](#nixos-updates--maintenance) — nix-amd-ai helpers drifted (flake-parts 6, nix-darwin 81, nixpkgs.lib 249 commits behind as of 2026-12-10); refresh alongside the next nix-amd-ai cycle
+
 ---
 
 ## Completed
