@@ -33,8 +33,9 @@ npins update
 ### Linting/Formatting
 
 ```bash
-nil check /path/to/file.nix  # Check a file with nil (Nix language server)
-nix fmt                      # Format Nix code
+nil diagnostics /path/to/file.nix  # Lint a file with nil (Nix language server); empty output = clean
+nixfmt -c $(find modules -name '*.nix' ! -path '*_hardware*')   # Check formatting (nixfmt binary; `nix fmt` needs a flake and does not work here)
+nixfmt $(find modules -name '*.nix' ! -path '*_hardware*')      # Format in place (exclude hardware-configuration.nix — auto-generated, "do not edit")
 nix eval --file . nixosConfigurations.frameworkDesktop.config.system.build.toplevel  # Check for evaluation errors
 ```
 
