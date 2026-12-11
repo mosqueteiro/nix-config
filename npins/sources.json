@@ -4,14 +4,14 @@
       "type": "Git",
       "repository": {
         "type": "GitHub",
-        "owner": "vic",
+        "owner": "denful",
         "repo": "den"
       },
       "branch": "main",
       "submodules": false,
-      "revision": "fba67817bd16955e10ff158c9758874031af089c",
-      "url": "https://github.com/vic/den/archive/fba67817bd16955e10ff158c9758874031af089c.tar.gz",
-      "hash": "sha256-eo2Snm2hoYAq8MA7bfjnn8p36riLcpJDA74Fzx9gcsY="
+      "revision": "5a67e48a6b7460ef27f6afc8cd57035a55ec8ab1",
+      "url": "https://github.com/denful/den/archive/5a67e48a6b7460ef27f6afc8cd57035a55ec8ab1.tar.gz",
+      "hash": "sha256-54qvjZHJ8BigDPp46fptYq1o6zelwOd2k1bHaE501ew="
     },
     "flake-aspects": {
       "type": "Git",
@@ -22,9 +22,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "56fa8d4d4772d58eb7f9d66c28c1cd2762b60423",
-      "url": "https://github.com/vic/flake-aspects/archive/56fa8d4d4772d58eb7f9d66c28c1cd2762b60423.tar.gz",
-      "hash": "sha256-a0kjpCZGnD5lt7yW6C3hzPhSf5KjnTyvX6XZ2NuhGs4="
+      "revision": "e5bbf7be955e8289d545c783673808b18d48c780",
+      "url": "https://github.com/vic/flake-aspects/archive/e5bbf7be955e8289d545c783673808b18d48c780.tar.gz",
+      "hash": "sha256-LTU8Ea+VbDtPtOFOAufZHe+cW1ISdEt96Au0+cIUZ4Y="
     },
     "home-manager": {
       "type": "Git",
@@ -48,9 +48,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "d321337efd0f23a9eb14a42adb7b2c29313ab274",
-      "url": "https://github.com/vic/import-tree/archive/d321337efd0f23a9eb14a42adb7b2c29313ab274.tar.gz",
-      "hash": "sha256-Jjuz5CmSkur8KvLDoGa+vylEp+RkQtv4mt/qcMznpH0="
+      "revision": "eb1b52eaecc57f7c136d07ae8a93e724dfecac46",
+      "url": "https://github.com/vic/import-tree/archive/eb1b52eaecc57f7c136d07ae8a93e724dfecac46.tar.gz",
+      "hash": "sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s="
     },
     "nix-amd-ai": {
       "type": "Git",
@@ -140,9 +140,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "e8729bdb4afb57fc72c2a7084a77a7ee09c7e38f",
-      "url": "https://github.com/vic/with-inputs/archive/e8729bdb4afb57fc72c2a7084a77a7ee09c7e38f.tar.gz",
-      "hash": "sha256-efneEYyUSQ7HOg/peGvfotb/P1N1+WWp10P1kMQSpe8="
+      "revision": "7c09a78e2b52d7842fb6bc6ff7fe9a83834a59b2",
+      "url": "https://github.com/vic/with-inputs/archive/7c09a78e2b52d7842fb6bc6ff7fe9a83834a59b2.tar.gz",
+      "hash": "sha256-I779d5t/5NmwtjAAxutoONjD9xG1Rn6IPl+BfbWYIDY="
     }
   },
   "version": 8

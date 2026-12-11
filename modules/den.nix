@@ -140,19 +140,11 @@
     };
   };
 
+  # HM-only: pkgs.stable has exactly one consumer (pkgs.stable.neovim in the
+  # user's homeManager block). The nixos half was removed for den v0.20.0's
+  # user-aspects migration (#694): nixos content on a user aspect no longer
+  # reaches the host, and nothing used it there.
   den.aspects.stable-nixpkgs = {
-    nixos =
-      { ... }:
-      {
-        nixpkgs.overlays = [
-          (final: prev: {
-            stable = import inputs.nixpkgs-stable {
-              system = prev.stdenv.hostPlatform.system;
-            };
-          })
-        ];
-      };
-
     homeManager =
       { ... }:
       {
@@ -292,9 +284,13 @@
       den.provides.define-user
       den.provides.primary-user
       (den.provides.user-shell "zsh")
+      # allow-unfree stays on the user: its homeManager half authorizes unfree
+      # packages (discord, bitwarden-desktop) in the HM scope. Its nixos half
+      # no longer reaches the host (den v0.20.0, #694) — the host includes it
+      # directly. local-pkgs dropped from here: the host includes it, and no
+      # HM content uses its overlays.
       den.aspects.allow-unfree
       den.aspects.wezterm
-      den.aspects.local-pkgs
       den.aspects.stable-nixpkgs
     ];
     user = { ... }: {

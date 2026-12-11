@@ -179,28 +179,33 @@ Per-pin dates:
 
 ### den
 
-- **Created:** 2026-03-29 · **Updated:** 2026-05-27
-- **Current pin:** `vic/den` @ `fba6781` (main, commit dated 2026-05-27) — sits between v0.17.0 (2026-05-21) and v0.18.0 (2026-06-23)
-- **Upstream:** HEAD `0f7675b` (2026-10-21), **79 commits ahead** of our pin. Latest release **v0.19.0** (2026-09-24).
+- **Created:** 2026-03-29 · **Updated:** 2026-12-10
+- **Current pin:** `denful/den` @ `5a67e48a` (main, 2026-12-10) — spans v0.18.0, v0.19.0, v0.20.0 + post-release fixes
+- **Upstream:** HEAD `5a67e48a` (2026-12-10), in sync with our pin.
 - **⚠ Org moved: `vic/den` → `denful/den`.** GitHub redirects old URLs, so `npins update den` still works and the pin keeps referencing `vic` — consider re-adding as `denful/den` for cleanliness.
 - **Tracked:** framework itself — see [den changelog](https://den.oeiuwq.com/releases/) before updating.
 
 #### Latest investigation
 
-- **Created:** 2026-10-23 · **Updated:** 2026-10-23
-- Update spans two releases plus a month of main: **v0.18.0** (2026-06-23) and **v0.19.0** (2026-09-24) + 4 weeks of unreleased commits.
-- **v0.18.0 highlights** (major internal rework): gen-schema entity port, resolver decoupling, nine delivery mechanisms unified into one `deliver { from; to; at; mode }` edge algebra. **Breaking change:** entity-arg binding is now scoped (inert outside its context); cross-entity delivery must go through `provides`/policy. Local impact: checked against `modules/den.nix` — we only use `includes` + `den.provides.*`/`den.aspects.*` references, no cross-entity entity-arg binding, so this should not bite us.
-- **v0.19.0 highlights:** `pipe.broadcast`, gen-schema HEAD via the gen hub, host-qualified aspect resolution, plus many silent-drop fixes in forward classes/routes.
-- No open `heads-up` announcements since April (the only one, `entity.aspect` reference change, predates our pin).
-- **Conclusion:** moderate risk — the largest internal rework since we started tracking den, though our config surface is simple. Validate with a full build; if den breaks, rollback is per-pin (`git checkout HEAD~1 npins/sources.json`).
+- **Created:** 2026-10-23 · **Updated:** 2026-12-10
+- Update spans three releases plus main: **v0.18.0** (2026-06-23), **v0.19.0** (2026-09-24), **v0.20.0** (2026-11-10, "Good Fences") + 61 post-release commits on main (fixes + the new `den.users` registry, 2026-12-06). Upstream HEAD `5a67e48a` (2026-12-10), **161 commits ahead** of our pin.
+- **v0.20.0 headline (#694): user aspects stop leaking into their hosts** — transition window until **2027-01-01**; until then behavior is unchanged but each host relying on the leak gets **one warning** listing the content. Our exposure, from auditing `modules/den.nix`:
+  - `den.aspects.mosqueteiro` (the user aspect) includes `allow-unfree`, `local-pkgs` and `stable-nixpkgs` — all three carry `nixos` content (`nixpkgs.config.allowUnfree` / `nixpkgs.overlays`) that reaches the host **only via the leak** today.
+  - `allow-unfree` and `local-pkgs` are already included on the **host** too — the user-level copies are redundant.
+  - `stable-nixpkgs` is **not** on the host; its nixos-side `pkgs.stable` overlay is unused (only `homeManager` uses `pkgs.stable.neovim`, which stays with the user via the aspect's own `homeManager` block). Moving the include to the host is the correct shape either way.
+  - All other user-aspect content is `homeManager`/`user`-class only (`wezterm` is homeManager-only) — unaffected; the `user` class and shell channels always land.
+- **Migration plan (agreed 2026-12-10):** `pkgs.stable` has exactly one consumer — `pkgs.stable.neovim` in the user's `homeManager` block (line 311). So: strip the unused `nixos` block from `stable-nixpkgs` (keep `homeManager` — the aspect then lives cleanly on the user, no leak), and drop `allow-unfree` + `local-pkgs` from the user aspect includes (the host already includes both). **No `den.migrations.user-host-content.acknowledged` needed** — with nothing reaching the host via the leak, no warning fires. The `nixpkgs-stable` npins pin stays (feeds the HM overlay; neovim 0.11.7 by choice until the user's nvim 0.13 config rewrite).
+- **Other v0.20.0 content:** host chooses what it receives (`den.lib.policy.include.at`, `admits`, `policyEnforcement`); policy dispatch fixes (#749–752); class-module/user fixes (#761/#772 — relevant: our `homeManager = { pkgs, ... }` blocks have no `user` arg, unaffected); excludes semantics fixed. No new `heads-up` announcements since April.
+- **⚠ Org move cleanup:** re-add the pin as `denful/den` (npins keeps the stale `vic/den` URL through redirects; GitHub redirects indefinitely, this is cosmetic but cheap to do while updating).
+- **Update outcome (2026-12-10, pending switch):** pins moved `fba6781` → `5a67e48a` (den re-added as `denful/den`), helpers `flake-aspects` → `e5bbf7b`, `import-tree` → `eb1b52e`, `with-inputs` → `7c09a78`. Config migration applied: `stable-nixpkgs` stripped to HM-only (its nixos overlay was unused), `local-pkgs` dropped from the user aspect (host includes it; no HM consumer), `allow-unfree` kept on the user — the first cleanup attempt dropped it and the build refused: its **homeManager** half is what authorizes unfree packages (discord, bitwarden-desktop) in the user's HM scope. No `den.migrations.user-host-content.acknowledged` needed — nothing reaches the host via the leak anymore. Build passed with no evaluation warnings; **toplevel byte-identical to the running system** (`xir7yyrd…`) — the switch is a provenance-only refresh.
 
 ### den helper pins (flake-aspects, import-tree, with-inputs)
 
-- **Created:** 2026-03-29 (all three)
+- **Created:** 2026-03-29 (all three) · **Updated:** 2026-12-10
 - **Current pins:**
-  - `vic/flake-aspects` @ `56fa8d4` (main) — updated 2026-03-15
-  - `vic/import-tree` @ `d321337` (main) — updated 2026-05-14
-  - `vic/with-inputs` @ `e8729bd` (main) — updated 2026-05-04
+  - `vic/flake-aspects` @ `e5bbf7b` (main) — updated 2026-12-10 (the org-rename commit)
+  - `vic/import-tree` @ `eb1b52e` (main) — updated 2026-12-10
+  - `vic/with-inputs` @ `7c09a78` (main) — updated 2026-12-10
 - Update together with `den` — these are part of the same framework family and may need matching revisions.
 
 #### Latest investigation
@@ -210,6 +215,7 @@ Per-pin dates:
 - **import-tree:** 5 commits behind (`eb1b52e`, 2026-09-03) — `scopedImport` gains a `_file` attribute, `result` now returns a lambda usable directly with `type.submodule`, and a fix for import-tree filtering with explicit files in a path. No breaking changes.
 - **with-inputs:** 13 commits behind (`641d01e`, 2026-10-18) — fixes for `from.flake` sources and complex cross-project `inputOverrides` patterns (including one revert). No breaking changes.
 - **Conclusion:** safe, low-risk updates. Update all three **together with den** as the tracking note above says — they are part of the same framework family.
+- **Update outcome (2026-12-10):** refreshed alongside the den update. Build passed; toplevel byte-identical to the running system (helpers only feed flake eval).
 
 ### home-manager
 
