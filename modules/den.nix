@@ -259,6 +259,23 @@
         # Official stable SDK with MAX/GPU support; see mojo-source below.
         mojo = final.callPackage ../pkgs/mojo-max { };
         mojo-source = final.callPackage ../pkgs/mojo { };
+        # Discord 1.0.171 replaced the legacy module updater; the client
+        # refuses to load the store modules unless build_info.json sets
+        # disableUpdater + localModulesRoot (nixpkgs#587050). Upstream fix
+        # nixpkgs#596428 is newer than our channel snapshot (478c8314389e).
+        # Drop this override when the nixpkgs pin moves past it.
+        discord = prev.discord.override {
+          unwrappedDiscord = prev.discord.unwrappedDiscord.overrideAttrs (old: {
+            nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.jq ];
+            postInstall = (old.postInstall or "") + ''
+              for app in $out/opt/*/; do
+                jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \
+                  "$app/resources/build_info.json" > build_info.json
+                install -m444 build_info.json "$app/resources/build_info.json"
+              done
+            '';
+          });
+        };
       };
     in
     {

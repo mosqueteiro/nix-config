@@ -43,6 +43,7 @@ Tracked as part of the update workflow (`docs/UPGRADE.md`, npins-update skill). 
 - [ ] [developer-tools / common-cli reshuffle](#nixos-updates--maintenance) — move portable dev kit (neovim, git, fd, jq, allium-tools, tlrc…) from `environment.systemPackages` to the user's HM; fix `common-cli`'s system-wide `EDITOR = "vim"` drift (HM sets `nvim`)
 - [ ] [Dead-code pass](#nixos-updates--maintenance) — remove unused `den.aspects.ollama` (not included by any host); `mojo-source` has zero consumers (confirmed by overlay-usage 2026-12-10) — confirm before removing
 - [ ] [nixpkgs to tip](#nixos-updates--maintenance) — **blocked**: tip's llama.cpp build `12977` > nix-amd-ai's pin `b12927`; wait for nix-amd-ai to bump their pin, then update (llama.cpp at pin-check time: 12774)
+- [ ] [Drop the discord override](#nixos-updates--maintenance) — local `build_info.json` patch in `localOverlay` (added 2026-12-12 for nixpkgs#587050; upstream fix is nixpkgs#596428, newer than our snapshot); remove it when the nixpkgs pin moves past #596428 — rides along with the blocked nixpkgs-to-tip update above
 - [ ] [den helper pins refresh](#nixos-updates--maintenance) — nix-amd-ai helpers drifted (flake-parts 6, nix-darwin 81, nixpkgs.lib 249 commits behind as of 2026-12-10); refresh alongside the next nix-amd-ai cycle
 
 ---
