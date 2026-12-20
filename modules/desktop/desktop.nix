@@ -60,13 +60,7 @@
         pkgs.git
         pkgs.gcc
         pkgs.gnumake
-        pkgs.ghostscript
-        pkgs.tectonic
-        pkgs.imagemagick
-        pkgs.mermaid-cli
         pkgs.sqlite
-        pkgs.tlrc
-        pkgs.allium-tools
         pkgs.mojo
       ];
     };
@@ -85,7 +79,6 @@
     nixos = { pkgs, ... }: {
       environment.variables.EDITOR = "vim";
       environment.systemPackages = [
-        pkgs.fd
         pkgs.fastfetch
         pkgs.jq
         pkgs.vim
