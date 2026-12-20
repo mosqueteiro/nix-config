@@ -76,11 +76,11 @@
       };
     in
     {
-      nixos =
-        { ... }:
-        {
-          nixpkgs.overlays = [ localOverlay ];
-        };
+      # HM-only: nothing host-side consumes this overlay (mojo, discord,
+      # allium-tools are all user-scope; see the two-layer doctrine in
+      # ARCHITECTURE.md). The nixos half was removed for den v0.20.0's
+      # user-aspects migration (#694) — user nixos content no longer
+      # reaches the host.
       homeManager =
         { ... }:
         {
