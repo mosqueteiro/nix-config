@@ -1,7 +1,6 @@
 { den, ... }: {
   den.aspects.desktop = {
     includes = [
-      den.aspects.common-cli
       den.aspects.desktop-apps
     ];
     nixos = { ... }: {
@@ -48,45 +47,12 @@
     };
   };
 
-  den.aspects.developer-tools = {
-    includes = [
-      den.aspects.common-cli
-      den.aspects.local-pkgs
-      den.aspects.allow-unfree
-    ];
-    nixos = { pkgs, ... }: {
-      environment.systemPackages = [
-        pkgs.neovim
-        pkgs.git
-        pkgs.gcc
-        pkgs.gnumake
-        pkgs.sqlite
-        pkgs.mojo
-      ];
-    };
-  };
-
   den.aspects.virtualisation = {
     nixos = { ... }: {
       virtualisation.podman = {
         enable = true;
         defaultNetwork.settings.dns_enabled = true;
       };
-    };
-  };
-
-  den.aspects.common-cli = {
-    nixos = { pkgs, ... }: {
-      environment.variables.EDITOR = "vim";
-      environment.systemPackages = [
-        pkgs.fastfetch
-        pkgs.jq
-        pkgs.vim
-        pkgs.unzip
-        pkgs.wget
-        pkgs.nixfmt
-        pkgs.npins
-      ];
     };
   };
 }

@@ -28,6 +28,7 @@
         pkgs.fd
         pkgs.devenv
         pkgs.allium-tools
+        pkgs.mojo
       ];
     };
   };
