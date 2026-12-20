@@ -34,15 +34,15 @@
   };
 
   den.aspects.mosqueteiro.provides.ai-agents = {
-    # includes = [
-    #   den.aspects.allow-unfree
-    # ];
+    includes = [
+      den.aspects.allow-unfree
+    ];
 
     homeManager = { pkgs, ... }: {
       home.packages = [
         pkgs.opencode
-        # pkgs.antigravity-cli
-        # pkgs.antigravity-hub
+        pkgs.antigravity-cli
+        pkgs.antigravity-hub
       ];
     };
   };
