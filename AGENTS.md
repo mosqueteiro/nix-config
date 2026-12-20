@@ -44,8 +44,10 @@ nix eval --file . nixosConfigurations.frameworkDesktop.config.system.build.tople
 | File | Purpose |
 |------|---------|
 | `default.nix` | Entry point — wires npins, with-inputs, import-tree |
-| `modules/den.nix` | Central configuration — hosts, users, and aspect definitions |
-| `modules/desktop/desktop.nix` | Desktop applications aspect |
+| `modules/den.nix` | Fleet manifest — host/user declarations + schema defaults |
+| `modules/common/common.nix` | Layer-agnostic aspects (unfree, locale, overlays, common-cli) |
+| `modules/hosts/framework-desktop/` | Host baseline aspects (hardware, boot, desktop, gaming, AI services) |
+| `modules/users/mosqueteiro/` | Portable user profile (shell, apps, dev-tools, wezterm) |
 | `modules/hosts/framework-desktop/_hardware/hardware-configuration.nix` | Hardware (auto-generated, do not edit) |
 | `modules/hosts/framework-desktop/README.md` | Framework Desktop hardware and TPM/FIDO2 documentation |
 | `npins/sources.json` | Pinned dependencies (do not edit manually) |

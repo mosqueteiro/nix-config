@@ -36,7 +36,7 @@ npins update
 
 ## Selective Stable Packages
 
-This repo keeps `nixpkgs-unstable` as the main package source, and exposes `nixos-25.11` as `pkgs.stable` through `den.aspects.stable-nixpkgs` in `modules/den.nix`.
+This repo keeps `nixpkgs-unstable` as the main package source, and exposes `nixos-25.11` as `pkgs.stable` through `den.aspects.stable-nixpkgs` in `modules/common/common.nix`.
 
 ```nix
 home.packages = [
@@ -46,7 +46,7 @@ home.packages = [
 
 ### Home Manager version warning
 
-The current setup uses `nixpkgs-unstable` (26.11) while Home Manager may track a different release. To silence the non-blocking version mismatch warning:
+The current setup uses `nixpkgs-unstable` (27.05pre) while Home Manager may track a different release. To silence the non-blocking version mismatch warning:
 
 ```nix
 home.enableNixpkgsReleaseCheck = false;

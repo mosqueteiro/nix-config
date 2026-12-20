@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the structure and design of this NixOS/home-manager configuration repository, which uses the [den](https://den.oeiuwq.com/) framework in the no-flake template.
+This document describes the structure and design of this NixOS/home-manager configuration repository, which uses the [den](https://den.oeiuwq.com/) framework (no-flake template).
 
 ## System Overview
 
@@ -17,42 +17,105 @@ This document describes the structure and design of this NixOS/home-manager conf
 
 ---
 
+## The Two-Layer Doctrine
+
+Configuration is split along one axis: **who needs it**.
+
+| Layer | Question it answers | Owner | Directory |
+|-------|---------------------|-------|-----------|
+| **Host baseline** | "What does *this machine* provide no matter who logs in?" | `den.aspects.frameworkDesktop` | `modules/hosts/framework-desktop/` |
+| **Portable profile** | "What do I carry to *every machine* I use — NixOS or not?" | `den.aspects.mosqueteiro` | `modules/users/mosqueteiro/` |
+
+**Tie-breaker test:**
+
+> "If frameworkDesktop burned down and I rebuilt on Pop!_OS tomorrow, would I still want this?" → user layer.
+> "Would root or a second user need this to make the machine usable?" → host layer.
+> Both yes → both layers, and each copy has a stated reason.
+
+A package appearing in both layers is not a duplicate — it is two answers. Same package ⇒ same store path, so the only cost is a profile link. Current justified cross-layer copies: `brave` (system: machine default browser + any user; user: portable browser), `nixfmt`, `git`, `jq`, `sqlite` (system baseline + portable dev environment), `btop` (system `btop-rocm` for GPU monitoring; user plain + settings).
+
+### Placement rules
+
+| Kind of thing | Aspect | Scope |
+|---|---|---|
+| TTY/root rescue tools, baseline build tools | `common-cli` | system |
+| GUI apps for any user of the machine | `desktop-apps` | system |
+| Hardware enablement, system services, machine defaults | `frameworkDesktop` + host aspects | system |
+| Machine capabilities (gaming, GPU compute, local AI services) | host aspects | system |
+| Shell, prompt, dotfiles, fonts, editors | `mosqueteiro` | home-manager |
+| Personal apps, dev toolchains, AI agents | `mosqueteiro.provides.*` | home-manager |
+
+### Naming conventions
+
+- **User-scoped aspects** are sub-aspects under the user aspect: `den.aspects.mosqueteiro.provides.<topic>` (e.g. `.apps`, `.dev-tools`, `.ai-agents`, `.wezterm`). This is structural namespacing: `meta.aspect-chain` records the origin and collisions with other users are impossible by construction.
+- **Host aspects** use flat names and live in `modules/hosts/<name>/`. Do **not** use `provides` nesting on host aspects — nested keys under a host aspect are the host-user candidate slots (`den.aspects.<host>.<user>` is how den resolves a user on that host).
+- **Layer-agnostic aspects** (used by both) live in `modules/common/` with flat names.
+
+### Collision semantics (why conventions matter)
+
+Aspect names are global. Two files defining the same aspect name **merge silently** (lists concatenate, class modules both apply) — only conflicting scalar options error. Guard after any move or rename:
+
+```bash
+grep -rhoE 'den\.aspects\.[A-Za-z0-9_.-]+ *=' modules --include='*.nix' | sed -E 's/ *=$//' | sort | uniq -d
+```
+
+Empty output = every aspect is defined exactly once.
+
+Diamond includes (the same aspect reached via multiple paths, e.g. `allow-unfree`) are deduplicated by den's pipeline — including an aspect twice is safe.
+
+---
+
 ## Directory Structure
 
 ```
 .
 |-- default.nix                         # Entry point
 |-- AGENTS.md                           # Agent/AI assistant guidelines
-|-- ARCHITECTURE.md                     # This file
+|-- ARCHITECTURE.md                     # This document
 |-- PLANS.md                            # Development plans & checklist
 |-- README.md                           # Project overview & quick start
 |-- nix-system.allium                   # Allium architectural spec (documentation)
 |-- LICENSE                             # Unlicense (public domain)
 |-- modules/
-|   |-- den.nix                         # Central config: hosts, users, aspect definitions
-|   |-- starship.toml                   # Starship prompt theme
-|   |-- desktop/
-|   |   |-- desktop.nix                 # Desktop, CLI, and developer-tool aspects
+|   |-- den.nix                         # Fleet manifest: host/user declarations, schema defaults
+|   |-- common/
+|   |   |-- common.nix                  # Layer-agnostic aspects: allow-unfree, locale-denver,
+|   |   |                               #   stable-nixpkgs, local-pkgs (overlays), common-cli
 |   |-- hosts/
-|       |-- framework-desktop/
-|           |-- README.md               # Machine-specific hardware and unlock docs
-|           |-- _hardware/
-|               |-- hardware-configuration.nix # Auto-generated hardware scan
+|   |   |-- framework-desktop/
+|   |       |-- default.nix             # frameworkDesktop aspect: boot, LUKS/TPM2/FIDO2, networking,
+|   |       |                           #   nix settings, nh, nix-ld, direnv, stateVersion
+|   |       |-- desktop.nix             # desktop (PipeWire, Bluetooth), desktop-apps, virtualisation
+|   |       |-- plasma6.nix             # plasma6-desktop (X11/SDDM/Plasma6, logind)
+|   |       |-- gaming.nix              # gaming (Steam, Gamescope)
+|   |       |-- amd-gpu.nix             # amd-gpu, strix-halo-gpu aspects
+|   |       |-- ai-services.nix         # nix-amd-ai, lemonade, ollama, modular-ai aspects
+|   |       |-- README.md               # Machine-specific hardware and unlock docs
+|   |       |-- _hardware/
+|   |           |-- hardware-configuration.nix # Auto-generated hardware scan (do not edit)
+|   |-- users/
+|       |-- mosqueteiro/
+|           |-- profile.nix             # mosqueteiro aspect: shell, git, starship, fzf, zoxide, btop
+|           |-- apps.nix                # mosqueteiro.provides.apps (personal GUI apps)
+|           |-- dev-tools.nix           # mosqueteiro.provides.dev-tools, .ai-agents
+|           |-- starship.toml           # Starship prompt theme
+|           |-- wezterm/
+|               |-- wezterm.nix         # mosqueteiro.provides.wezterm
+|               |-- config/*.lua        # Wezterm configuration
 |-- npins/
 |   |-- default.nix                     # Fetcher library (auto-generated)
 |   |-- sources.json                    # Pinned dependency manifest
 |-- pkgs/
-|   |-- mojo/
-|       |-- default.nix                 # Source-built Mojo compiler and tools
-|       |-- nix-build.patch             # WebAssembly changes to Modular sources
-|       |-- README.md                   # Mojo package build and upgrade guide
-|       |-- NOTICE                      # Attribution and license scope
-|       |-- LICENSE                     # AGPLv3 license for the copied recipe
-|   |-- mojo-max/
-|       |-- default.nix                 # Official stable GPU/MAX SDK package
-|       |-- sources.json                 # Pinned Modular wheel sources and hashes
-|       |-- README.md                   # GPU/MAX package and upgrade guide
+    |-- mojo/
+    |   |-- default.nix                 # Source-built Mojo compiler (currently unused)
+    |   |-- ...                         #   patch, README, NOTICE, LICENSE
+    |-- mojo-max/
+        |-- default.nix                 # Official stable GPU/MAX SDK package (pkgs.mojo)
+        |-- sources.json                # Pinned Modular wheel sources and hashes
+        |-- README.md                   # GPU/MAX package and upgrade guide
 ```
+
+`modules/` is auto-imported by `import-tree`, which loads every `.nix` file except those under `/_`-prefixed directories (hence `_hardware/` for the explicitly-imported generated module). `default.nix` inside a directory has no special meaning to import-tree — it is just another module file, used by convention as a directory's primary file.
 
 ---
 
@@ -74,19 +137,21 @@ default.nix                # Entry point
   |
   v
 modules/                   # Auto-imported by import-tree
-  |-- den.nix              # Host/user declarations and aspect definitions
-  |-- desktop/desktop.nix  # Additional aspect definitions
-  |-- hosts/                # Host-specific documentation and modules
+  |-- den.nix              # Fleet manifest: declares hosts and users
+  |-- common/              # Layer-agnostic aspect definitions
+  |-- hosts/framework-desktop/  # Host-baseline aspect definitions
+  |-- users/mosqueteiro/   # Portable-profile aspect definitions
        |
        |-- den.nix imports den.flakeModule
        |-- declares: host = frameworkDesktop, user = mosqueteiro
-       |-- defines and composes aspects
+       |-- aspects compose via includes
        |
        v
 den                         # Evaluates aspects contextually:
   |-- nixos blocks  -> nixosConfigurations.frameworkDesktop
   |-- homeManager blocks -> homeConfigurations.mosqueteiro
-  |
+  |                        (also integrated into the NixOS host via the
+  |                         home-manager NixOS module)
   v
 .config.flake              # Final output, consumed by nixos-rebuild
 ```
@@ -99,6 +164,10 @@ den                         # Evaluates aspects contextually:
 4. **Module evaluation**: `import-tree` imports the normal `.nix` modules under `modules/`. These modules import the den flake module, declare the host and user, and define or extend aspects. Underscore-prefixed directories such as `_hardware` are kept for explicitly imported host modules.
 5. **Contextual dispatch**: den evaluates `nixos` attributes for the host context and `homeManager` attributes for the user context. Functions can conditionally apply config based on available context (e.g., `{ host, user, ... }`).
 6. **Output**: The final configuration is exposed as `config.flake`, consumed by `nixos-rebuild --file . -A nixosConfigurations.frameworkDesktop`.
+
+### The portable-profile deploy path
+
+The user aspect tree never includes host aspects, so `homeConfigurations.mosqueteiro` evaluates without a NixOS host. On a non-NixOS machine (e.g. Pop!_OS or Debian with the nix package manager), install nix and activate that home configuration from this repo — host aspects never enter the picture. Keep the user tree host-agnostic: no ROCm-flavored packages (plain `btop`, not `btop-rocm`), no host-aspect includes.
 
 ---
 
@@ -127,193 +196,65 @@ Functions declare which context variables they need, and den evaluates them only
 
 - `{ nixos.foo = 1; }` — runs everywhere
 - `({ host, ... }: { ... })` — runs only when a host exists
-- `({ host, user, ... }: { ... })` — runs only when both host and user exist
+- `({ host, user, ... }: { ... })` — runs only when both exist
 
-### Includes
+### Includes and Provides
 
-Aspects form a DAG through `includes`, enabling composition:
+Aspects form a DAG through `includes`. Sub-aspects are created under `<parent>.provides.<name>` — this repo uses that for user-scoped aspects (`mosqueteiro.provides.apps`). Children are not auto-included; list them in the parent's `includes` explicitly.
 
-```nix
-den.aspects.workstation = {
-  includes = [ den.aspects.developer-tools den.provides.primary-user ];
-  nixos = { ... };
-};
-```
+**Important**: since den v0.20.0 (#694), a *user* aspect's `nixos` content no longer reaches the host. User aspects in this repo are home-manager only.
 
 ---
 
 ## Aspects Defined
 
-### `den.aspects.frameworkDesktop` (Host-level)
+### Fleet manifest — `modules/den.nix`
 
-The main host aspect. Includes all other host aspects.
+No aspect bodies. Declares:
 
-**NixOS**:
-- **Imports** `modules/hosts/framework-desktop/_hardware/hardware-configuration.nix` + `nixos-hardware.framework-desktop-amd-ai-max-300-series`
-- **Display**: SDDM (Numlock on) → KDE Plasma 6
-- **Boot**: systemd-boot, TPM2, initrd systemd
-- **Networking**: NetworkManager
-- **Memory**: zramSwap
-- **Firmware**: fwupd
-- **Sound**: PipeWire (ALSA + PulseAudio compat)
-- **Bluetooth**: enabled
-- **Direnv**: enabled with nix-direnv
-- **nix-ld**: enabled (dynamic binary compatibility)
-- **Nix**: flakes + nix-command, `nix-amd-ai.cachix.org` substituter
-- **State version**: `25.11`
-- **System packages**: provided by the common CLI, desktop-apps, developer-tools, and GPU aspects; includes vim, neovim, git, gcc, gnumake, fd, sqlite, npins, nixfmt, ghostscript, tectonic, imagemagick, mermaid-cli, unzip, wget, fastfetch, btop-rocm, allium-tools, rocminfo, rocm-smi, pixi, Brave, and Qalculate! Qt
+- `den.hosts.x86_64-linux.frameworkDesktop.users.mosqueteiro` — the fleet: which hosts exist and who is on them
+- `den.schema.user.classes = [ "homeManager" ]` — default class for host users
+- `den.default.homeManager.home.stateVersion = "25.11"` — default HM state version
 
-**Includes**:
-- `den.provides.hostname` — built-in: sets hostname from host config
-- `den.aspects.locale-denver`
-- `den.aspects.allow-unfree`
-- `den.aspects.desktop` — PipeWire, Bluetooth, common CLI tools, and desktop applications
-- `den.aspects.developer-tools` — development tools and local packages
-- `den.aspects.gaming`
-- `den.aspects.modular-ai` — Modular MAX/Mojo tooling
-- `den.aspects.ollama` — Ollama and Open WebUI services
-- `den.aspects.lemonade`
-- `den.aspects.local-pkgs`
+### Common — `modules/common/common.nix`
 
----
+- **`allow-unfree`** (NixOS + HM) — `nixpkgs.config.allowUnfree = true` in both scopes
+- **`locale-denver`** (NixOS) — America/Denver timezone, en_US.UTF-8 locale settings
+- **`stable-nixpkgs`** (HM) — overlays `pkgs.stable` from the pinned `nixos-25.11` channel
+- **`local-pkgs`** (NixOS + HM) — overlay providing `pkgs.allium-tools` (upstream flake), `pkgs.mojo` (official GPU/MAX SDK from `pkgs/mojo-max`), `pkgs.mojo-source` (source-built compiler from `pkgs/mojo`, currently unused), and a Discord override patching `build_info.json` for the new module loader (drop when the nixpkgs pin moves past nixpkgs#596428)
+- **`common-cli`** (NixOS) — TTY/root baseline: fastfetch, jq, vim, unzip, wget, nixfmt, npins, git, gcc, gnumake, sqlite; sets system `EDITOR=vim`
 
-### `den.aspects.gaming` (NixOS)
+### Host baseline — `modules/hosts/framework-desktop/`
 
-- `programs.gamescope.enable = true`
-- `programs.steam.enable = true`
+- **`frameworkDesktop`** (`default.nix`) — the main host aspect:
+  - Imports `_hardware/hardware-configuration.nix` + `nixos-hardware` Framework AMD AI Max 300 module
+  - Boot: systemd-boot, TPM2 + FIDO2 initrd unlock
+  - zramSwap, fwupd, NetworkManager
+  - Nix: flakes + nix-command, `nix-amd-ai.cachix.org` substituter, auto-optimise-store
+  - nh with auto-clean (14d/7 generations), nix-ld, direnv + nix-direnv
+  - `btop-rocm` system package; `system.stateVersion = "25.11"`
+- **`desktop`** (`desktop.nix`) — PipeWire (ALSA/Pulse, 32-bit), rtkit, Bluetooth; includes `common-cli` and `desktop-apps`
+- **`desktop-apps`** (`desktop.nix`) — Firefox (module), Brave (system package + default-browser mime), Qalculate! Qt; includes `allow-unfree`
+- **`virtualisation`** (`desktop.nix`) — Podman with DNS-enabled default network
+- **`plasma6-desktop`** (`plasma6.nix`) — X11 base, SDDM (Numlock on), Plasma 6, logind power-key handling
+- **`gaming`** (`gaming.nix`) — Steam, Gamescope
+- **`amd-gpu`** (`amd-gpu.nix`) — AMD graphics with 32-bit compat, OpenCL, ROCm ICD, rocminfo/rocm-smi
+- **`strix-halo-gpu`** (`amd-gpu.nix`) — `HSA_OVERRIDE_GFX_VERSION=11.5.1` / `HCC_AMDGPU_TARGET=gfx1151`, mirrored into HM session env; includes `amd-gpu`
+- **`nix-amd-ai`** (`ai-services.nix`) — AMD NPU module (NPU/Vulkan/ROCm), GTT pool sizing, user in video/render groups
+- **`lemonade`** (`ai-services.nix`) — enables Lemonade on the NPU; includes `nix-amd-ai`
+- **`ollama`** (`ai-services.nix`) — ollama-rocm service with `gemma4:e4b`, Open WebUI; includes `strix-halo-gpu`. *Defined but currently not included by the host.*
+- **`modular-ai`** (`ai-services.nix`) — pixi + nix-ld libraries for precompiled Pixi environments; includes `strix-halo-gpu`
 
----
+### Portable profile — `modules/users/mosqueteiro/`
 
-### `den.aspects.desktop` (NixOS)
-
-Defined in `modules/desktop/desktop.nix`:
-
-- Includes `common-cli` and `desktop-apps`
-- Enables PipeWire with ALSA, 32-bit ALSA, and PulseAudio compatibility
-- Disables PulseAudio and enables realtime scheduling through `rtkit`
-- Enables Bluetooth
-
-### `den.aspects.desktop-apps` (NixOS)
-
-Defined in `modules/desktop/desktop.nix`:
-
-- Includes `den.aspects.allow-unfree` for Brave
-- Firefox enabled through `programs.firefox`
-- Brave installed as a system package and set as the default browser
-- Qalculate! Qt installed as a system package
-
----
-
-### `den.aspects.developer-tools` (NixOS)
-
-Defined in `modules/desktop/desktop.nix`:
-
-- Includes `common-cli` and `local-pkgs`
-- Installs Neovim, Git, GCC, GNU Make, Ghostscript, Tectonic, ImageMagick, Mermaid CLI, SQLite, and Mojo
-- Installs `allium-tools` (from the upstream flake)
-
-### `den.aspects.common-cli` (NixOS)
-
-Defined in `modules/desktop/desktop.nix`:
-
-- Sets the system editor to `vim`
-- Installs common CLI tools: fd, fastfetch, vim, unzip, wget, nixfmt, and npins
-
----
-
-### `den.aspects.allow-unfree` (NixOS + homeManager)
-
-Enables `nixpkgs.config.allowUnfree` for the package sets used by the host and user configurations.
-
----
-
-### `den.aspects.locale-denver` (NixOS)
-
-Configures the `America/Denver` timezone and `en_US.UTF-8` locale settings.
-
----
-
-### `den.aspects.amd-gpu` (NixOS)
-
-Defined in `modules/amd-gpu.nix`:
-
-- Enables graphics support with 32-bit compatibility
-- Enables AMDGPU OpenCL and the ROCm ICD
-- Installs `rocminfo` and `rocm-smi`
-
-### `den.aspects.strix-halo-gpu` (NixOS + homeManager)
-
-Defined in `modules/amd-gpu.nix`:
-
-- Includes `den.aspects.amd-gpu`
-- Sets `HSA_OVERRIDE_GFX_VERSION="11.5.1"` and `HCC_AMDGPU_TARGET="gfx1151"` for Strix Point/Halo GPUs
-- Exposes the same overrides through the home-manager session environment
-
-### `den.aspects.modular-ai` (NixOS)
-
-**Includes**: `den.aspects.strix-halo-gpu`
-
-- Installs `pixi` for Modular MAX and Mojo tooling
-- Extends `nix-ld` with the C compiler, zlib, ROCm runtime, HIP, and OpenCL libraries required by precompiled Pixi environments
-
-### `den.aspects.ollama` (NixOS)
-
-**Includes**: `den.aspects.strix-halo-gpu`
-
-- Enables Ollama with the `ollama-rocm` package
-- Loads `gemma4:e4b`, `gemma4:26b`, `gemma4:31b`, and `qwen3-coder-next`
-- Enables Open WebUI
-
-### `den.aspects.nix-amd-ai` (NixOS)
-
-- Imports the `nix-amd-ai` NixOS module
-- Enables the AMD NPU, Vulkan, and ROCm support
-- Adds the primary user to the `video` and `render` groups
-
----
-
-### `den.aspects.lemonade` (NixOS)
-
-AMD NPU support via `nix-amd-ai` input:
-- `enableNPU = true`, `enableLemonade = true`
-- `enableVulkan = true`, `enableROCm = true`
-- Adds user to `video` and `render` groups
-
----
-
-### `den.aspects.stable-nixpkgs` (NixOS + homeManager)
-
-Provides `pkgs.stable` overlay using the pinned `nixpkgs-stable` (nixos-25.11) channel alongside main `nixpkgs-unstable`.
-
----
-
-### `den.aspects.local-pkgs` (NixOS + homeManager)
-
-Overlay providing `pkgs.allium-tools` (allium CLI + allium-lsp from the
-`juxt/allium-tools` v3.10.0 flake pin),
-`pkgs.mojo` (the official stable GPU/MAX SDK), and `pkgs.mojo-source` (the
-source-built Mojo compiler based on overby-me's recipe).
-
----
-
-### `den.aspects.mosqueteiro` (User-level)
-
-**User class**:
-- **User metadata**: description set to `Mosqueteiro`
-
-**homeManager**:
-- **Session**: `EDITOR=nvim`
-- **Shell**: zsh with vi mode, autosuggestions, syntax highlighting, starship prompt, fzf, zoxide
-- **Git**: user name/email configured
-- **Nixpkgs**: `allowUnfree = true`
-- **User packages**: brave, vim, neovim (stable), nil, nixd, python314, nodejs_24, go, ripgrep, gh, tree, devenv, pandoc, poppler-utils, nerd-fonts.daddy-time-mono, wezterm, opencode, bitwarden-desktop, signal-desktop, discord
-
-**Includes**:
-- `den.provides.define-user` — built-in: creates user account
-- `den.provides.primary-user` — built-in: marks as primary user
-- `den.provides.user-shell "zsh"` — built-in: sets shell
-- `den.aspects.allow-unfree`
-- `den.aspects.stable-nixpkgs`
+- **`mosqueteiro`** (`profile.nix`) — the user aspect:
+  - Includes: `define-user`, `primary-user`, `user-shell "zsh"`, `allow-unfree`, and its own `provides` children (`apps`, `dev-tools`, `ai-agents`, `wezterm`)
+  - zsh (vi mode, autosuggestions, syntax highlighting; `den-build`/`den-test`/`den-suwitch`/`cd=z` aliases), starship, fzf, zoxide, btop (plain package + settings), git identity
+  - `EDITOR=nvim`, nerd font, pandoc, poppler-utils, qpdf
+- **`mosqueteiro.provides.apps`** (`apps.nix`) — personal GUI apps: Brave, Bitwarden, Signal, Discord (the last two via the `local-pkgs` Discord override)
+- **`mosqueteiro.provides.dev-tools`** (`dev-tools.nix`) — the portable toolchain: stable neovim (the editor), ripgrep, fd, jq, yq, tree, tlrc, ghostscript, tectonic, imagemagick, mermaid-cli, sqlite, gh, go, nodejs_24, python314, nil, nixd, nixfmt, devenv, allium-tools, mojo; includes `stable-nixpkgs` and `local-pkgs` (overlays reach the HM scope through this include)
+- **`mosqueteiro.provides.ai-agents`** (`dev-tools.nix`) — AI agent tooling: opencode (antigravity-cli/hub land here next)
+- **`mosqueteiro.provides.wezterm`** (`wezterm/`) — terminal + Lua config, `wezterm-dev` alias
 
 ---
 
@@ -328,26 +269,30 @@ frameworkDesktop
   |   |-- den.aspects.common-cli
   |   |-- den.aspects.desktop-apps
   |       |-- den.aspects.allow-unfree
-  |-- den.aspects.developer-tools
-  |   |-- den.aspects.common-cli
-  |   |-- den.aspects.local-pkgs
+  |-- den.aspects.plasma6-desktop
   |-- den.aspects.gaming
+  |-- den.aspects.common-cli          (redundant with desktop's include; explicit)
   |-- den.aspects.modular-ai
-  |   |-- den.aspects.strix-halo-gpu
-  |       |-- den.aspects.amd-gpu
-  |-- den.aspects.ollama
   |   |-- den.aspects.strix-halo-gpu
   |       |-- den.aspects.amd-gpu
   |-- den.aspects.lemonade
   |   |-- den.aspects.nix-amd-ai
-  |-- den.aspects.local-pkgs
+  |-- den.aspects.virtualisation
 
 mosqueteiro
   |-- den.provides.define-user
   |-- den.provides.primary-user
   |-- den.provides.user-shell "zsh"
   |-- den.aspects.allow-unfree
-  |-- den.aspects.stable-nixpkgs
+  |-- den.aspects.mosqueteiro.provides.apps
+  |   |-- den.aspects.allow-unfree
+  |-- den.aspects.mosqueteiro.provides.dev-tools
+  |   |-- den.aspects.stable-nixpkgs
+  |   |-- den.aspects.local-pkgs
+  |-- den.aspects.mosqueteiro.provides.ai-agents
+  |-- den.aspects.mosqueteiro.provides.wezterm
+
+(defined, not included: den.aspects.ollama)
 ```
 
 ---
@@ -358,14 +303,15 @@ All external dependencies are pinned via `npins/sources.json`:
 
 | Pin | Source | Purpose |
 |-----|--------|---------|
-| `nixpkgs` | nixpkgs-26.11 (unstable) | Main package source |
-| `nixpkgs-stable` | nixos-25.11 | Stable overlay |
+| `nixpkgs` | nixpkgs-unstable channel (27.05pre snapshot `478c8314389e`) | Main package source |
+| `nixpkgs-stable` | nixos-25.11 | Stable overlay (`pkgs.stable`) |
 | `den` | `vic/den` | den framework |
 | `import-tree` | `vic/import-tree` | Auto-imports modules/ tree |
 | `with-inputs` | `vic/with-inputs` | Flake-like inputs without flakes |
 | `home-manager` | `nix-community/home-manager` | User-level config |
 | `nixos-hardware` | `NixOS/nixos-hardware` | Framework Desktop hardware module |
 | `flake-aspects` | `vic/flake-aspects` | den's aspect system library |
+| `allium-tools` | `juxt/allium-tools` | allium CLI + LSP |
 | `nix-amd-ai` | `noamsto/nix-amd-ai` | AMD NPU/AI (lemonade) support |
 | `nix-amd-ai-flake-parts` | (follows) | Transitive dep resolution |
 | `nix-amd-ai-nix-darwin` | (follows) | Transitive dep resolution |
@@ -382,20 +328,20 @@ To update these pins, see [`docs/UPGRADE.md`](docs/UPGRADE.md) — including **P
 | File | Purpose |
 |------|---------|
 | `default.nix` | Entry point — wires npins, with-inputs, import-tree |
-| `modules/den.nix` | Central configuration — hosts, users, and shared aspects |
-| `modules/desktop/desktop.nix` | Desktop, CLI, and developer-tool aspects |
-| `modules/amd-gpu.nix` | Generic AMD GPU and Strix Halo GPU aspects |
-| `modules/hosts/framework-desktop/_hardware/hardware-configuration.nix` | Auto-generated hardware scan (do not edit) |
+| `modules/den.nix` | Fleet manifest — host/user declarations + schema defaults |
+| `modules/common/common.nix` | Layer-agnostic aspects (unfree, locale, overlays, common-cli) |
+| `modules/hosts/framework-desktop/default.nix` | Host aspect — hardware, boot, system services |
 | `modules/hosts/framework-desktop/README.md` | Framework Desktop hardware and unlock documentation |
+| `modules/hosts/framework-desktop/_hardware/hardware-configuration.nix` | Auto-generated hardware scan (do not edit) |
+| `modules/users/mosqueteiro/` | Portable user profile (profile, apps, dev-tools, wezterm) |
 | `npins/sources.json` | Pinned dependency manifest (do not edit manually) |
 | `nix-system.allium` | Allium specification — domain-level architectural description |
-| `pkgs/mojo/default.nix` | Source-built Mojo package definition |
+| `pkgs/mojo/default.nix` | Source-built Mojo package definition (currently unused) |
 | `pkgs/mojo-max/default.nix` | Official stable GPU/MAX SDK package definition |
-| `modules/starship.toml` | Starship prompt theme configuration |
 
 ### Host-specific hardware module
 
-The generated hardware module lives at `modules/hosts/framework-desktop/_hardware/hardware-configuration.nix` and is explicitly imported by `den.aspects.frameworkDesktop.nixos`. It contains filesystem, initrd, kernel-module, and platform-detection settings generated by `nixos-generate-config` and should not be edited manually.
+The generated hardware module lives at `modules/hosts/framework-desktop/_hardware/hardware-configuration.nix` and is explicitly imported by the `frameworkDesktop` aspect. It contains filesystem, initrd, kernel-module, and platform-detection settings generated by `nixos-generate-config` and should not be edited manually.
 
 ---
 
@@ -414,7 +360,7 @@ nix eval --file . nixosConfigurations.frameworkDesktop.config.system.build.tople
 
 Shell aliases (in zsh):
 - `den-build` → `nixos-rebuild build ...`
-- `den-test` → `nixos-rebuild test ...`
+- `den-test` → `sudo nixos-rebuild test ...`
 - `den-suwitch` → `sudo nixos-rebuild switch ...`
 
 ---
@@ -424,6 +370,6 @@ Shell aliases (in zsh):
 - **Type checking**: `nix eval --file . nixosConfigurations.frameworkDesktop.config.networking.hostName`
 - **Trace context**: Add `builtins.trace` to see available context variables
 - **REPL**: `nix repl` for interactive exploration
-- **Formatting**: `nix fmt` for code formatting, `nil diagnostics` for linting
+- **Formatting**: `nixfmt $(find modules -name '*.nix' ! -path '*_hardware*')`, `nil diagnostics` for linting
 
 See the [den debug guide](https://den.oeiuwq.com/guides/debug/) for more.

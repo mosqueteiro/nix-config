@@ -414,4 +414,4 @@ When NixOS releases a new stable branch (e.g., 25.11 → 26.05):
 
 ### This repo tracks unstable
 
-This repo primarily uses `nixpkgs-unstable` (currently nixpkgs-26.11pre), so there is no "release upgrade" — updates are continuous. `stateVersion` stays at its install-time value regardless.
+This repo primarily uses `nixpkgs-unstable` (currently nixpkgs-27.05pre), so there is no "release upgrade" — updates are continuous. `stateVersion` stays at its install-time value regardless.

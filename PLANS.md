@@ -414,12 +414,12 @@ Research the trade-offs between updating frequently vs. conservatively. Document
 - [x] Move the generated hardware module to `modules/hosts/framework-desktop/_hardware/`
 - [x] Remove the legacy `configuration.nix`
 
-**Evaluate den modules structure**
-- [ ] Review current `modules/` layout vs. what's in `modules/den.nix`
-- [ ] Assess whether `modules/den.nix` is becoming too large/hard to navigate
-- [ ] Consider splitting aspects into separate files under `modules/` (e.g., `modules/desktop/`, `modules/hosts/`, or future feature directories)
-- [ ] Document decision criteria: when does an aspect warrant its own file? (e.g., >50 lines, logically independent, optional feature)
-- [ ] Evaluate `import-tree` for flake-like module organization without flakes
+**Evaluate den modules structure** — completed via the two-layer reorganization (fc83667, 36c20e9)
+- [x] Review current `modules/` layout vs. what's in `modules/den.nix` — now split by layer: `common/`, `hosts/<name>/`, `users/<name>/`
+- [x] Assess whether `modules/den.nix` is becoming too large/hard to navigate — it is now a 17-line fleet manifest
+- [x] Consider splitting aspects into separate files under `modules/` — done; user sub-aspects namespaced via `mosqueteiro.provides.*`
+- [x] Document decision criteria — see the Two-Layer Doctrine in `ARCHITECTURE.md` (placement rules, tie-breaker test, naming conventions)
+- [x] Evaluate `import-tree` for flake-like module organization without flakes — in use since the first migration; also verified `default.nix` has no special meaning to it
 
 ---
 
